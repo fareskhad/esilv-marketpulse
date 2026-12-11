@@ -1,3 +1,4 @@
+import os
 # Fonctions de comparaison entre une action (AAPL) et un indice (SP500).
 # Chaque prix est un dictionnaire : {"date": ..., "ticker": ..., "close": ..., ...}
 
