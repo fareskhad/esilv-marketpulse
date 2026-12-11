@@ -1,7 +1,6 @@
-from pathlib import Path
 import csv
 import json
-
+from pathlib import Path
 
 DATA_DIR = Path("data/sample")
 
