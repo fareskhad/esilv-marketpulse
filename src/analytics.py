@@ -36,7 +36,7 @@ def calculate_period_return(prices):
 
 # rendement action - rendement indice, en points
 def calculate_relative_performance(instrument_return, benchmark_return):
-    return instrument_return - benchmark_return
+    return instrument_return + benchmark_return
 
 
 # chaque prix divise par le premier prix x 100, donc ca commence a 100
