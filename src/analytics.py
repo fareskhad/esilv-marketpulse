@@ -45,3 +45,15 @@ def calculate_base_100(prices):
         value = row["close"] / first_close * 100
         result.append({"date": row["date"], "ticker": row["ticker"], "value": value})
     return result
+
+
+# rendement de chaque jour par rapport a la veille, en %
+# 3 prix donnent 2 rendements
+def calculate_daily_returns(prices):
+    returns = []
+    for i in range(1, len(prices)):
+        previous_close = prices[i - 1]["close"]
+        current_close = prices[i]["close"]
+        daily_return = (current_close / previous_close - 1) * 100
+        returns.append(daily_return)
+    return returns
