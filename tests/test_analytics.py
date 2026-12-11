@@ -3,6 +3,7 @@ import pytest
 from analytics import (
     align_series,
     calculate_base_100,
+    calculate_daily_returns,
     calculate_period_return,
     calculate_relative_performance,
 )
@@ -63,3 +64,16 @@ def test_align_series_keeps_only_common_dates():
     assert len(aligned_benchmark) == 1
     assert aligned_instrument[0]["date"] == "2026-09-02"
     assert aligned_benchmark[0]["date"] == "2026-09-02"
+
+
+# 100 -> 110 = +10%, puis 110 -> 99 = -10%
+def test_calculate_daily_returns():
+    prices = [
+        {"date": "2026-09-01", "ticker": "AAPL", "close": 100.0},
+        {"date": "2026-09-02", "ticker": "AAPL", "close": 110.0},
+        {"date": "2026-09-03", "ticker": "AAPL", "close": 99.0},
+    ]
+    result = calculate_daily_returns(prices)
+    assert len(result) == 2
+    assert result[0] == pytest.approx(10.0)
+    assert result[1] == pytest.approx(-10.0)
