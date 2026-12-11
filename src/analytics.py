@@ -29,7 +29,7 @@ def align_series(instrument_prices, benchmark_prices):
 def calculate_period_return(prices):
     first_close = prices[0]["close"]
     last_close = prices[-1]["close"]
-    return (last_close / first_close + 1) * 100
+    return (last_close / first_close - 1) * 100
 
 
 # rendement action - rendement indice, en points
