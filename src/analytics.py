@@ -1,9 +1,8 @@
-# Fonctions de comparaison entre une action (AAPL) et un indice (SP500).
-# Chaque prix est un dictionnaire : {"date": ..., "ticker": ..., "close": ..., ...}
+# fonctions pour comparer une action (AAPL) avec un indice (SP500)
+# un prix = un dict avec date, ticker, close...
 
 
-# Transforme une liste de prix en dictionnaire {date: ligne de prix}
-# pour retrouver facilement le prix d'une date donnée.
+# met les prix dans un dict pour retrouver une ligne avec sa date
 def index_by_date(prices):
     result = {}
     for row in prices:
@@ -11,8 +10,7 @@ def index_by_date(prices):
     return result
 
 
-# Garde uniquement les dates présentes dans les DEUX séries,
-# pour comparer l'action et l'indice sur les mêmes jours.
+# on garde seulement les dates qui existent dans les 2 series
 def align_series(instrument_prices, benchmark_prices):
     instrument_by_date = index_by_date(instrument_prices)
     benchmark_by_date = index_by_date(benchmark_prices)
@@ -27,20 +25,19 @@ def align_series(instrument_prices, benchmark_prices):
     return aligned_instrument, aligned_benchmark
 
 
-# Rendement sur la période, en % : (dernier prix / premier prix - 1) * 100
+# rendement en % entre le premier et le dernier prix
 def calculate_period_return(prices):
     first_close = prices[0]["close"]
     last_close = prices[-1]["close"]
     return (last_close / first_close - 1) * 100
 
 
-# Performance relative = rendement de l'action - rendement de l'indice (en points)
+# rendement action - rendement indice, en points
 def calculate_relative_performance(instrument_return, benchmark_return):
     return instrument_return - benchmark_return
 
 
-# Base 100 : chaque prix divisé par le premier prix, fois 100.
-# La série commence donc toujours à 100.
+# chaque prix divise par le premier prix x 100, donc ca commence a 100
 def calculate_base_100(prices):
     first_close = prices[0]["close"]
     result = []
