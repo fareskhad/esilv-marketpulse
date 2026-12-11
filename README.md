@@ -475,3 +475,41 @@ This README intentionally does not display CI, security, release or license badg
 **Course:** MESIFI472326 - Python, Git, Linux  
 **School:** ESILV - A4  
 **Use case:** MarketPulse - Multi-Source Financial Market Data Dashboard
+
+## CI du projet (TD13)
+
+A chaque push et a chaque pull request, GitHub Actions lance `.github/workflows/ci.yml` :
+1. `lint` : ruff verifie le code sans l'executer (`ruff check .` et `ruff format --check .`)
+2. `test` : pytest lance les tests de `tests/`, seulement si le lint est vert (`needs: lint`)
+
+A chaque merge dans `main`, `.github/workflows/release.yml` relance la meme CI, puis `scripts/next_version.sh` lit les messages de commit depuis le dernier tag et cree le tag suivant :
+- `fix:` -> PATCH (v0.2.0 -> v0.2.1)
+- `feat:` -> MINOR (v0.1.0 -> v0.2.0)
+- `feat!:` ou BREAKING CHANGE -> MAJOR
+- `docs:`, `test:`, `ci:`, `chore:` -> pas de tag
+
+`main` est protegee : on passe par une PR et il faut que `lint` et `test` soient verts pour merger.
+
+### Scenario de validation
+
+| PR | Titre | Resultat |
+|----|-------|----------|
+| #5 | ci: add automatic tagging | tag v0.1.0 (il y avait deja un feat: dans l'historique, PR #1) |
+| #6 | feat: add a new function | tag v0.2.0 |
+| #7 | fix: handle an edge case | tag v0.2.1 |
+| #8 | docs: explain the CI in the README | pas de tag |
+| #9 | fix: wrong result in a function | bloquee, CI rouge, pas de tag |
+
+### Reponses aux questions
+
+**Q1. Pourquoi `ruff format --check .` et pas `ruff format .` ?**
+En CI on veut verifier, pas modifier. `--check` fait echouer le job si le code n'est pas bien formate. `ruff format .` reformaterait le code dans la machine de GitHub, qui est supprimee apres, donc rien ne serait corrige et le job serait toujours vert.
+
+**Q2. Un fichier de test contient `def check_result():` et la CI est verte, pourquoi c'est un probleme ?**
+pytest lance seulement les fonctions qui commencent par `test_`. `check_result` n'est jamais executee, donc la CI est verte alors que ce test ne verifie rien.
+
+**Q3. Pourquoi le job `version` a besoin de `fetch-depth: 0` ?**
+Par defaut le checkout recupere seulement le dernier commit, sans les tags. Le script a besoin du dernier tag et de tous les messages de commit depuis ce tag. Sans ca il recalcule v0.1.0 a chaque fois. Les jobs lint et test ont juste besoin du code actuel.
+
+**Q4. Pourquoi `release.yml` appelle `ci.yml` avec `uses:` ?**
+Deux workflows separes tournent en parallele. Si ci.yml tournait aussi sur main, le tag pourrait etre cree avant la fin des tests, ou meme si les tests echouent. Avec `uses:` et `needs: ci`, le tag est cree seulement apres un lint et des tests verts, et la CI ne tourne qu'une fois sur main.
