@@ -77,3 +77,9 @@ def test_calculate_daily_returns():
     assert len(result) == 2
     assert result[0] == pytest.approx(10.0)
     assert result[1] == pytest.approx(-10.0)
+
+
+# liste vide -> ValueError attendue
+def test_calculate_period_return_empty_list_raises_error():
+    with pytest.raises(ValueError):
+        calculate_period_return([])

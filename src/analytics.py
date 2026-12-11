@@ -27,6 +27,8 @@ def align_series(instrument_prices, benchmark_prices):
 
 # rendement en % entre le premier et le dernier prix
 def calculate_period_return(prices):
+    if len(prices) == 0:
+        raise ValueError("liste de prix vide")
     first_close = prices[0]["close"]
     last_close = prices[-1]["close"]
     return (last_close / first_close - 1) * 100
