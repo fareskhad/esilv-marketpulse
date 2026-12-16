@@ -34,6 +34,15 @@ def get_last_close(prices):
     return float(prices[-1]["close"])
 
 
+# les dates restent du texte, pas besoin de conversion
+def get_first_date(prices):
+    return prices[0]["date"]
+
+
+def get_last_date(prices):
+    return prices[-1]["date"]
+
+
 # meme affichage pour l'action et l'indice
 def display_market_summary(asset, prices, show_currency=True):
     currency = ""
@@ -42,6 +51,8 @@ def display_market_summary(asset, prices, show_currency=True):
 
     print(f"{asset['ticker']} - {asset['name']}")
     print(f"Observations : {len(prices)}")
+    print(f"First date   : {get_first_date(prices)}")
+    print(f"Last date    : {get_last_date(prices)}")
     print(f"First close  : {get_first_close(prices):.2f}{currency}")
     print(f"Last close   : {get_last_close(prices):.2f}{currency}")
 
