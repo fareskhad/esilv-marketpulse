@@ -19,6 +19,43 @@
 
 > Acquire market data from several provider stages, normalize it to one canonical contract, compare one instrument with its benchmark, then expose the same application result through the terminal and a Dash dashboard.
 
+## Cette version (fareskhad)
+
+- Instrument : AAPL (Apple Inc.)
+- Benchmark : SP500 (S&P 500)
+- Provider final : Yahoo Finance via yfinance, un mois de prix journaliers
+- Autres sources possibles en changeant `PROVIDER` dans `src/main.py` : `"bloomberg"` lit le fichier d'exemple du prof (Bloomberg stage - APPROVED_SAMPLE, sans connexion Bloomberg LIVE) et `"csv"` lit les données d'exemple locales
+
+### Installer et lancer
+
+```bash
+python -m pip install -r requirements.txt
+python src/main.py
+python src/dashboard.py
+```
+
+Le dashboard s'ouvre sur http://127.0.0.1:8050. Dans Codespaces, il faut passer par l'onglet Ports, ligne 8050.
+
+### Tests
+
+```bash
+ruff check .
+ruff format --check .
+pytest -q
+```
+
+Les tests n'utilisent pas internet.
+
+### Limites connues
+
+- Yahoo Finance demande une connexion internet. yfinance est une bibliothèque communautaire et pas l'API officielle de Yahoo. Si Yahoo ne répond pas, on peut mettre `PROVIDER = "bloomberg"` ou `PROVIDER = "csv"`.
+- Les chiffres changent selon le jour où on lance le programme, car Yahoo renvoie le dernier mois de cotations.
+- Je n'ai pas de terminal Bloomberg, le mode Bloomberg utilise donc le fichier APPROVED_SAMPLE (voir `docs/BLOOMBERG_FIELD_MAPPING.md`).
+
+### Preuves
+
+Les captures des checkpoints sont dans `evidence/`, avec un dossier par checkpoint.
+
 ### ⚡ Languages and Tools
 
 <p align="center">

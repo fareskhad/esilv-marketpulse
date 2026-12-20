@@ -25,7 +25,7 @@ YAHOO_INTERVAL = "1d"
 
 # "yahoo" pour les donnees en ligne, "bloomberg" pour le fichier d'exemple Bloomberg,
 # "csv" pour le fichier local si Yahoo ne repond pas
-PROVIDER = "bloomberg"
+PROVIDER = "yahoo"
 
 
 def load_instruments():
