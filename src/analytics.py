@@ -1,4 +1,4 @@
-# fonctions pour comparer une action (AAPL) avec un indice (SP500)
+# fonctions pour comparer une action avec son indice de reference
 # un prix = un dict avec date, ticker, close...
 
 
