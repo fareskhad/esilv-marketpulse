@@ -8,6 +8,7 @@ from analytics import (
     calculate_period_return,
     calculate_relative_performance,
 )
+from providers.bloomberg_provider import fetch_bloomberg_prices
 from providers.yahoo_provider import fetch_prices_for_ticker
 
 DATA_DIR = Path("data/sample")
@@ -22,8 +23,9 @@ INTERVAL_LABEL = "Daily"
 YAHOO_PERIOD = "1mo"
 YAHOO_INTERVAL = "1d"
 
-# "yahoo" pour les donnees en ligne, "csv" pour le fichier local si Yahoo ne repond pas
-PROVIDER = "yahoo"
+# "yahoo" pour les donnees en ligne, "bloomberg" pour le fichier d'exemple Bloomberg,
+# "csv" pour le fichier local si Yahoo ne repond pas
+PROVIDER = "bloomberg"
 
 
 def load_instruments():
@@ -85,7 +87,7 @@ def display_market_summary(asset, prices, show_currency=True):
     print(f"Last close   : {get_last_close(prices):.2f}{currency}")
 
 
-# charge les prix de l'action et de l'indice depuis Yahoo ou depuis le csv
+# charge les prix de l'action et de l'indice depuis le provider choisi
 def load_market_prices(instrument, benchmark):
     if PROVIDER == "yahoo":
         instrument_prices = fetch_prices_for_ticker(
@@ -94,6 +96,9 @@ def load_market_prices(instrument, benchmark):
         benchmark_prices = fetch_prices_for_ticker(
             benchmark["ticker"], YAHOO_PERIOD, YAHOO_INTERVAL
         )
+    elif PROVIDER == "bloomberg":
+        instrument_prices = fetch_bloomberg_prices(instrument["ticker"])
+        benchmark_prices = fetch_bloomberg_prices(benchmark["ticker"])
     else:
         prices = [normalize_price_row(row) for row in load_prices()]
         instrument_prices = filter_prices(prices, instrument["ticker"])
@@ -101,43 +106,16 @@ def load_market_prices(instrument, benchmark):
     return instrument_prices, benchmark_prices
 
 
-def display_configuration():
-    print("Provider")
+def get_provider_label():
     if PROVIDER == "yahoo":
-        print("Yahoo Finance via yfinance")
-    else:
-        print("Local CSV sample")
-    print()
-    print("Market configuration")
-    print(f"Period   : {LOOKBACK_LABEL}")
-    print(f"Interval : {INTERVAL_LABEL}")
+        return "Yahoo Finance via yfinance"
+    if PROVIDER == "bloomberg":
+        return "Bloomberg stage - APPROVED_SAMPLE"
+    return "Local CSV sample"
 
 
-# rendements, ecart et base 100, calcules avec analytics.py
-def display_comparison(instrument, benchmark, instrument_prices, benchmark_prices):
-    instrument_return = calculate_period_return(instrument_prices)
-    benchmark_return = calculate_period_return(benchmark_prices)
-    relative = calculate_relative_performance(instrument_return, benchmark_return)
-    instrument_base_100 = calculate_base_100(instrument_prices)
-    benchmark_base_100 = calculate_base_100(benchmark_prices)
-
-    print("Period return")
-    print(f"{instrument['ticker']} : {instrument_return:.2f}%")
-    print(f"{benchmark['ticker']} : {benchmark_return:.2f}%")
-    print()
-    print("Relative performance")
-    print(f"{instrument['ticker']} vs {benchmark['ticker']} : {relative:+.2f} percentage points")
-    print()
-    print("Base 100")
-    first = instrument_base_100[0]["value"]
-    last = instrument_base_100[-1]["value"]
-    print(f"{instrument['ticker']} : {first:.2f} -> {last:.2f}")
-    first = benchmark_base_100[0]["value"]
-    last = benchmark_base_100[-1]["value"]
-    print(f"{benchmark['ticker']} : {first:.2f} -> {last:.2f}")
-
-
-def main():
+# tout ce dont le terminal et le dashboard ont besoin, calcule une seule fois
+def build_market_snapshot():
     instruments = load_instruments()
     instrument = instruments["instrument"]
     benchmark = instruments["benchmark"]
@@ -147,17 +125,70 @@ def main():
     # on garde seulement les dates presentes dans les deux series
     instrument_prices, benchmark_prices = align_series(instrument_prices, benchmark_prices)
 
+    instrument_return = calculate_period_return(instrument_prices)
+    benchmark_return = calculate_period_return(benchmark_prices)
+
+    return {
+        "provider": get_provider_label(),
+        "lookback": LOOKBACK_LABEL,
+        "interval": INTERVAL_LABEL,
+        "instrument": instrument,
+        "benchmark": benchmark,
+        "instrument_prices": instrument_prices,
+        "benchmark_prices": benchmark_prices,
+        "instrument_return": instrument_return,
+        "benchmark_return": benchmark_return,
+        "relative_performance": calculate_relative_performance(instrument_return, benchmark_return),
+        "instrument_base_100": calculate_base_100(instrument_prices),
+        "benchmark_base_100": calculate_base_100(benchmark_prices),
+    }
+
+
+def display_configuration(snapshot):
+    print("Provider")
+    print(snapshot["provider"])
+    print()
+    print("Market configuration")
+    print(f"Period   : {snapshot['lookback']}")
+    print(f"Interval : {snapshot['interval']}")
+
+
+# affiche les resultats deja calcules dans le snapshot
+def display_comparison(snapshot):
+    instrument = snapshot["instrument"]["ticker"]
+    benchmark = snapshot["benchmark"]["ticker"]
+    relative = snapshot["relative_performance"]
+
+    print("Period return")
+    print(f"{instrument} : {snapshot['instrument_return']:.2f}%")
+    print(f"{benchmark} : {snapshot['benchmark_return']:.2f}%")
+    print()
+    print("Relative performance")
+    print(f"{instrument} vs {benchmark} : {relative:+.2f} percentage points")
+    print()
+    print("Base 100")
+    first = snapshot["instrument_base_100"][0]["value"]
+    last = snapshot["instrument_base_100"][-1]["value"]
+    print(f"{instrument} : {first:.2f} -> {last:.2f}")
+    first = snapshot["benchmark_base_100"][0]["value"]
+    last = snapshot["benchmark_base_100"][-1]["value"]
+    print(f"{benchmark} : {first:.2f} -> {last:.2f}")
+
+
+def main():
+    snapshot = build_market_snapshot()
+
     print("=== MarketPulse ===")
     print()
-    display_configuration()
+    display_configuration(snapshot)
     print()
     print("Instrument")
-    display_market_summary(instrument, instrument_prices)
+    display_market_summary(snapshot["instrument"], snapshot["instrument_prices"])
     print()
     print("Benchmark")
-    display_market_summary(benchmark, benchmark_prices, show_currency=False)
+    display_market_summary(snapshot["benchmark"], snapshot["benchmark_prices"], show_currency=False)
     print()
-    display_comparison(instrument, benchmark, instrument_prices, benchmark_prices)
+    display_comparison(snapshot)
 
 
 if __name__ == "__main__":
