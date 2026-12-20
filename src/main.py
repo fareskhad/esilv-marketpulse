@@ -8,6 +8,7 @@ from analytics import (
     calculate_period_return,
     calculate_relative_performance,
 )
+from providers.yahoo_provider import fetch_prices_for_ticker
 
 DATA_DIR = Path("data/sample")
 
@@ -16,6 +17,13 @@ DATA_DIR = Path("data/sample")
 # Parsing YAML is optional and is not required by the 18-hour lab sequence.
 LOOKBACK_LABEL = "1 month"
 INTERVAL_LABEL = "Daily"
+
+# valeurs envoyees a Yahoo : 1 mois de prix journaliers
+YAHOO_PERIOD = "1mo"
+YAHOO_INTERVAL = "1d"
+
+# "yahoo" pour les donnees en ligne, "csv" pour le fichier local si Yahoo ne repond pas
+PROVIDER = "yahoo"
 
 
 def load_instruments():
@@ -77,7 +85,29 @@ def display_market_summary(asset, prices, show_currency=True):
     print(f"Last close   : {get_last_close(prices):.2f}{currency}")
 
 
+# charge les prix de l'action et de l'indice depuis Yahoo ou depuis le csv
+def load_market_prices(instrument, benchmark):
+    if PROVIDER == "yahoo":
+        instrument_prices = fetch_prices_for_ticker(
+            instrument["ticker"], YAHOO_PERIOD, YAHOO_INTERVAL
+        )
+        benchmark_prices = fetch_prices_for_ticker(
+            benchmark["ticker"], YAHOO_PERIOD, YAHOO_INTERVAL
+        )
+    else:
+        prices = [normalize_price_row(row) for row in load_prices()]
+        instrument_prices = filter_prices(prices, instrument["ticker"])
+        benchmark_prices = filter_prices(prices, benchmark["ticker"])
+    return instrument_prices, benchmark_prices
+
+
 def display_configuration():
+    print("Provider")
+    if PROVIDER == "yahoo":
+        print("Yahoo Finance via yfinance")
+    else:
+        print("Local CSV sample")
+    print()
     print("Market configuration")
     print(f"Period   : {LOOKBACK_LABEL}")
     print(f"Interval : {INTERVAL_LABEL}")
@@ -109,13 +139,10 @@ def display_comparison(instrument, benchmark, instrument_prices, benchmark_price
 
 def main():
     instruments = load_instruments()
-    prices = [normalize_price_row(row) for row in load_prices()]
-
     instrument = instruments["instrument"]
     benchmark = instruments["benchmark"]
 
-    instrument_prices = filter_prices(prices, instrument["ticker"])
-    benchmark_prices = filter_prices(prices, benchmark["ticker"])
+    instrument_prices, benchmark_prices = load_market_prices(instrument, benchmark)
 
     # on garde seulement les dates presentes dans les deux series
     instrument_prices, benchmark_prices = align_series(instrument_prices, benchmark_prices)
